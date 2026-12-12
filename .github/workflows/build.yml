@@ -1,0 +1,69 @@
+name: Build Bruce ESP32D Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone BruceButBetter source
+        run: git clone --recursive https://github.com/Yoursel71/BruceButBetter.git bruce_src
+
+      - name: Add esp32dev custom config
+        run: |
+          cat << 'EOF' > bruce_src/esp32dev_custom.ini
+          [env:esp32dev]
+          platform = espressif32
+          board = esp32dev
+          framework = arduino
+
+          build_flags =
+            -Os
+            -DHAS_SCREEN=1
+            -DUSE_LOVYANGFX=1
+            -DLOVYAN_BUS=Bus_I2C
+            -DLOVYAN_I2C_BUS=1
+            -DLOVYAN_PANEL=Panel_SSD1306
+            -DTFT_I2C_ADDR=0x3C
+            -DTFT_RST=-1
+            -DTFT_WIDTH=128
+            -DTFT_HEIGHT=64
+            -DTFT_MEM_WIDTH=128
+            -DTFT_MEM_HEIGHT=64
+            -DTFT_OFFSET_X=0
+            -DTFT_OFFSET_Y=0
+            -DTFT_SDA=21
+            -DTFT_SCL=22
+            -DTFT_ADDR=0x3C
+            -DTFT_CS=-1
+            -DTFT_BUSY_PIN=-1
+            -DTFT_MONOCHROME=1
+            -DGROVE_SDA=21
+            -DGROVE_SCL=22
+            -DBTN_UP=25
+            -DBTN_OK=26
+            -DBTN_DOWN=27
+            -DIR_TX_PIN=4
+          EOF
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build esp32dev environment
+        working-directory: bruce_src
+        run: pio run -e esp32dev
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bruce-esp32d-firmware
+          path: bruce_src/.pio/build/esp32dev/firmware.bin

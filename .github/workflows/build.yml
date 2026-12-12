@@ -15,8 +15,8 @@ jobs:
 
       - name: Write esp32dev custom ini
         run: |
-          python3 - << 'EOF'
-          ini = """[env:esp32dev-custom]
+          cat << 'EOF' > bruce_src/esp32dev_custom.ini
+          [env:esp32dev-custom]
           platform = espressif32
           board = esp32dev
           framework = arduino
@@ -55,17 +55,13 @@ jobs:
             -DBTN_OK=26
             -DBTN_DOWN=27
             -DIR_TX_PIN=4
-          """
-          with open("bruce_src/esp32dev_custom.ini", "w", encoding="utf-8") as f:
-              f.write(ini)
           EOF
 
-      - name: Patch lovyan.cpp by line
+      - name: Prepend macros to top of lovyan.cpp
         run: |
           python3 - << 'EOF'
           target = "bruce_src/lib/HAL/display/lovyan.cpp"
-          defines = """
-          #define TFT_CS -1
+          top_defines = """#define TFT_CS -1
           #define TFT_RST -1
           #define TFT_BUSY_PIN -1
           #define TFT_WIDTH 128
@@ -82,16 +78,9 @@ jobs:
           #define TFT_I2C_ADDR 0x3C
           """
           with open(target, "r", encoding="utf-8") as f:
-              lines = f.readlines()
-
-          new_lines = []
-          for line in lines:
-              if "Missing Macro definitions" in line or "cfg.invert = TFT_INVERSION" in line:
-                  new_lines.append(defines + "\n")
-              new_lines.append(line)
-
+              content = f.read()
           with open(target, "w", encoding="utf-8") as f:
-              f.writelines(new_lines)
+              f.write(top_defines + "\n" + content)
           EOF
 
       - name: Set up Python

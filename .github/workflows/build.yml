@@ -60,11 +60,11 @@ jobs:
               f.write(ini)
           EOF
 
-      - name: Inject display macros directly into lovyan.cpp
+      - name: Patch lovyan.cpp macros before check
         run: |
           python3 - << 'EOF'
           target = "bruce_src/lib/HAL/display/lovyan.cpp"
-          prefix = """#ifndef TFT_CS
+          patch = """#ifndef TFT_CS
           #define TFT_CS -1
           #endif
           #ifndef TFT_RST
@@ -111,9 +111,16 @@ jobs:
           #endif
           """
           with open(target, "r", encoding="utf-8") as f:
-              content = f.read()
+              text = f.read()
+          marker = "Missing Macro definitions"
+          idx = text.find(marker)
+          if idx != -1:
+              line_start = text.rfind("\n", 0, idx) + 1
+              text = text[:line_start] + patch + "\n" + text[line_start:]
+          else:
+              text = patch + "\n" + text
           with open(target, "w", encoding="utf-8") as f:
-              f.write(prefix + "\n" + content)
+              f.write(text)
           EOF
 
       - name: Set up Python

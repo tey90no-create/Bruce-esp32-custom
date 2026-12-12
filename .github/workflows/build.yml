@@ -57,30 +57,77 @@ jobs:
             -DIR_TX_PIN=4
           EOF
 
-      - name: Prepend macros to top of lovyan.cpp
+      - name: Inspect and patch lovyan.cpp
         run: |
           python3 - << 'EOF'
-          target = "bruce_src/lib/HAL/display/lovyan.cpp"
-          top_defines = """#define TFT_CS -1
+          from pathlib import Path
+
+          matches = list(Path("bruce_src").rglob("lovyan.cpp"))
+          print("Found lovyan.cpp:", [str(p) for p in matches])
+
+          macros = """
+          #ifndef TFT_CS
+          #define TFT_CS -1
+          #endif
+          #ifndef TFT_RST
           #define TFT_RST -1
+          #endif
+          #ifndef TFT_BUSY_PIN
           #define TFT_BUSY_PIN -1
+          #endif
+          #ifndef TFT_WIDTH
           #define TFT_WIDTH 128
+          #endif
+          #ifndef TFT_HEIGHT
           #define TFT_HEIGHT 64
+          #endif
+          #ifndef TFT_MEM_WIDTH
           #define TFT_MEM_WIDTH 128
+          #endif
+          #ifndef TFT_MEM_HEIGHT
           #define TFT_MEM_HEIGHT 64
+          #endif
+          #ifndef TFT_OFFSET_X
           #define TFT_OFFSET_X 0
+          #endif
+          #ifndef TFT_OFFSET_Y
           #define TFT_OFFSET_Y 0
+          #endif
+          #ifndef TFT_INVERSION
           #define TFT_INVERSION 0
+          #endif
+          #ifndef TFT_RGB_ORDER
           #define TFT_RGB_ORDER 0
+          #endif
+          #ifndef TFT_I2C_PORT
           #define TFT_I2C_PORT 0
+          #endif
+          #ifndef TFT_I2C_WRITE
           #define TFT_I2C_WRITE 400000
+          #endif
+          #ifndef TFT_I2C_READ
           #define TFT_I2C_READ 400000
+          #endif
+          #ifndef TFT_I2C_ADDR
           #define TFT_I2C_ADDR 0x3C
+          #endif
           """
-          with open(target, "r", encoding="utf-8") as f:
-              content = f.read()
-          with open(target, "w", encoding="utf-8") as f:
-              f.write(top_defines + "\n" + content)
+
+          for path in matches:
+              text = path.read_text(encoding="utf-8", errors="replace")
+              lines = text.splitlines(keepends=True)
+              for i, line in enumerate(lines):
+                  if "Missing Macro definitions" in line:
+                      start = max(0, i - 8)
+                      end = min(len(lines), i + 6)
+                      print(f"--- Context around line {i+1} in {path} ---")
+                      print("".join(lines[start:end]))
+              updated = []
+              for line in lines:
+                  if "cfg.invert = TFT_INVERSION" in line or "#error" in line and "Missing Macro definitions" in line:
+                      updated.append(macros + "\n")
+                  updated.append(line)
+              path.write_text("".join(updated), encoding="utf-8")
           EOF
 
       - name: Set up Python

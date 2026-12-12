@@ -30,6 +30,9 @@ jobs:
             -DLOVYAN_BUS=Bus_I2C
             -DLOVYAN_I2C_BUS=1
             -DLOVYAN_PANEL=Panel_SSD1306
+            -DTFT_I2C_PORT=0
+            -DTFT_I2C_WRITE=400000
+            -DTFT_I2C_READ=400000
             -DTFT_I2C_ADDR=0x3C
             -DTFT_RST=-1
             -DTFT_WIDTH=128
@@ -38,6 +41,8 @@ jobs:
             -DTFT_MEM_HEIGHT=64
             -DTFT_OFFSET_X=0
             -DTFT_OFFSET_Y=0
+            -DTFT_INVERSION=0
+            -DTFT_RGB_ORDER=0
             -DTFT_SDA=21
             -DTFT_SCL=22
             -DTFT_ADDR=0x3C
@@ -72,4 +77,5 @@ jobs:
         with:
           name: bruce-esp32d-firmware
           path: bruce_src/.pio/build/esp32dev-custom/firmware.bin
+
 

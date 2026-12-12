@@ -65,14 +65,15 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      - name: Patch HAL sources
+      - name: Build and patch HAL sources
         working-directory: bruce_src
         run: |
-          pio pkg install -c esp32dev_custom.ini -e esp32dev-custom || true
+          pio run -c esp32dev_custom.ini -e esp32dev-custom || true
           python3 - << 'EOF'
           from pathlib import Path
 
-          disp_defs = """#define TFT_CS -1
+          disp_defs = """
+          #define TFT_CS -1
           #define TFT_RST -1
           #define TFT_BUSY_PIN -1
           #define TFT_WIDTH 128
@@ -90,10 +91,14 @@ jobs:
           """
 
           for p in Path(".").rglob("lovyan.cpp"):
-              text = p.read_text(encoding="utf-8", errors="replace")
-              if "#define TFT_INVERSION" not in text:
-                  p.write_text(disp_defs + "\n" + text, encoding="utf-8")
-                  print("Patched display:", p)
+              lines = p.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+              out = []
+              for line in lines:
+                  if "Missing Macro definitions" in line or "cfg.invert = TFT_INVERSION" in line:
+                      out.append(disp_defs + "\n")
+                  out.append(line)
+              p.write_text("".join(out), encoding="utf-8")
+              print("Patched lovyan.cpp:", p)
 
           for p in Path(".").rglob("sd_diskio.cpp"):
               text = p.read_text(encoding="utf-8", errors="replace")
@@ -106,12 +111,9 @@ jobs:
               esp_err_t err = esp_vfs_fat_register(&conf, &fs);"""
               if old in text:
                   p.write_text(text.replace(old, new), encoding="utf-8")
-                  print("Patched sd_diskio:", p)
+                  print("Patched sd_diskio.cpp:", p)
           EOF
-
-      - name: Build esp32dev-custom environment
-        working-directory: bruce_src
-        run: pio run -c esp32dev_custom.ini -e esp32dev-custom
+          pio run -c esp32dev_custom.ini -e esp32dev-custom
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4

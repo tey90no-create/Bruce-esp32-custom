@@ -60,67 +60,38 @@ jobs:
               f.write(ini)
           EOF
 
-      - name: Patch lovyan.cpp macros before check
+      - name: Patch lovyan.cpp by line
         run: |
           python3 - << 'EOF'
           target = "bruce_src/lib/HAL/display/lovyan.cpp"
-          patch = """#ifndef TFT_CS
+          defines = """
           #define TFT_CS -1
-          #endif
-          #ifndef TFT_RST
           #define TFT_RST -1
-          #endif
-          #ifndef TFT_BUSY_PIN
           #define TFT_BUSY_PIN -1
-          #endif
-          #ifndef TFT_WIDTH
           #define TFT_WIDTH 128
-          #endif
-          #ifndef TFT_HEIGHT
           #define TFT_HEIGHT 64
-          #endif
-          #ifndef TFT_MEM_WIDTH
           #define TFT_MEM_WIDTH 128
-          #endif
-          #ifndef TFT_MEM_HEIGHT
           #define TFT_MEM_HEIGHT 64
-          #endif
-          #ifndef TFT_OFFSET_X
           #define TFT_OFFSET_X 0
-          #endif
-          #ifndef TFT_OFFSET_Y
           #define TFT_OFFSET_Y 0
-          #endif
-          #ifndef TFT_INVERSION
           #define TFT_INVERSION 0
-          #endif
-          #ifndef TFT_RGB_ORDER
           #define TFT_RGB_ORDER 0
-          #endif
-          #ifndef TFT_I2C_PORT
           #define TFT_I2C_PORT 0
-          #endif
-          #ifndef TFT_I2C_WRITE
           #define TFT_I2C_WRITE 400000
-          #endif
-          #ifndef TFT_I2C_READ
           #define TFT_I2C_READ 400000
-          #endif
-          #ifndef TFT_I2C_ADDR
           #define TFT_I2C_ADDR 0x3C
-          #endif
           """
           with open(target, "r", encoding="utf-8") as f:
-              text = f.read()
-          marker = "Missing Macro definitions"
-          idx = text.find(marker)
-          if idx != -1:
-              line_start = text.rfind("\n", 0, idx) + 1
-              text = text[:line_start] + patch + "\n" + text[line_start:]
-          else:
-              text = patch + "\n" + text
+              lines = f.readlines()
+
+          new_lines = []
+          for line in lines:
+              if "Missing Macro definitions" in line or "cfg.invert = TFT_INVERSION" in line:
+                  new_lines.append(defines + "\n")
+              new_lines.append(line)
+
           with open(target, "w", encoding="utf-8") as f:
-              f.write(text)
+              f.writelines(new_lines)
           EOF
 
       - name: Set up Python

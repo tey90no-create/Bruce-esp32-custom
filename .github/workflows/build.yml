@@ -20,6 +20,8 @@ jobs:
           platform = espressif32
           board = esp32dev
           framework = arduino
+          lib_deps =
+            lovyan03/LovyanGFX
 
           build_flags =
             -Os
@@ -70,3 +72,4 @@ jobs:
         with:
           name: bruce-esp32d-firmware
           path: bruce_src/.pio/build/esp32dev-custom/firmware.bin
+

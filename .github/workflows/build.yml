@@ -57,21 +57,27 @@ jobs:
             -DIR_TX_PIN=4
           EOF
 
-      - name: Hard-fix display macros in lovyan.cpp
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Build and patch all lovyan.cpp copies
+        working-directory: bruce_src
         run: |
+          pio run -c esp32dev_custom.ini -e esp32dev-custom || true
           python3 - << 'EOF'
-          import re
           from pathlib import Path
 
-          macros = """
-          #ifndef TFT_CS
-          #define TFT_CS -1
+          block = """
+          #ifndef TFT_INVERSION
+          #define TFT_INVERSION 0
           #endif
-          #ifndef TFT_RST
-          #define TFT_RST -1
-          #endif
-          #ifndef TFT_BUSY_PIN
-          #define TFT_BUSY_PIN -1
+          #ifndef TFT_RGB_ORDER
+          #define TFT_RGB_ORDER 0
           #endif
           #ifndef TFT_WIDTH
           #define TFT_WIDTH 128
@@ -91,53 +97,25 @@ jobs:
           #ifndef TFT_OFFSET_Y
           #define TFT_OFFSET_Y 0
           #endif
-          #ifndef TFT_INVERSION
-          #define TFT_INVERSION 0
+          #ifndef TFT_CS
+          #define TFT_CS -1
           #endif
-          #ifndef TFT_RGB_ORDER
-          #define TFT_RGB_ORDER 0
+          #ifndef TFT_RST
+          #define TFT_RST -1
           #endif
-          #ifndef TFT_I2C_PORT
-          #define TFT_I2C_PORT 0
-          #endif
-          #ifndef TFT_I2C_WRITE
-          #define TFT_I2C_WRITE 400000
-          #endif
-          #ifndef TFT_I2C_READ
-          #define TFT_I2C_READ 400000
-          #endif
-          #ifndef TFT_I2C_ADDR
-          #define TFT_I2C_ADDR 0x3C
+          #ifndef TFT_BUSY_PIN
+          #define TFT_BUSY_PIN -1
           #endif
           """
 
-          for p in Path("bruce_src").rglob("lovyan.cpp"):
-              src = p.read_text(encoding="utf-8", errors="replace")
-              # Убираем многострочные #error с Missing Macro definitions и ставим макросы
-              src_fixed = re.sub(
-                  r'#error\s+"Missing Macro definitions[^"]*"(?:\s*\\\s*\r?\n[^\r\n]*)*',
-                  macros,
-                  src,
-              )
-              if src_fixed == src:
-                  src_fixed = macros + "\n" + src
-              else:
-                  src_fixed = macros + "\n" + src_fixed
-              p.write_text(src_fixed, encoding="utf-8")
-              print("Patched:", p)
+          for p in Path(".").rglob("lovyan.cpp"):
+              text = p.read_text(encoding="utf-8", errors="replace")
+              if "cfg.invert = TFT_INVERSION" in text and "#ifndef TFT_INVERSION" not in text:
+                  text = text.replace("cfg.invert = TFT_INVERSION;", block + "\ncfg.invert = TFT_INVERSION;")
+                  p.write_text(text, encoding="utf-8")
+                  print("Patched:", p)
           EOF
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install PlatformIO
-        run: pip install --upgrade platformio
-
-      - name: Build esp32dev-custom environment
-        working-directory: bruce_src
-        run: pio run -c esp32dev_custom.ini -e esp32dev-custom
+          pio run -c esp32dev_custom.ini -e esp32dev-custom
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4

@@ -11,12 +11,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Clone BruceButBetter source
-        run: git clone --recursive https://github.com/Yoursel71/BruceButBetter.git bruce_src
+        run: git clone --depth 1 --recursive https://github.com/Yoursel71/BruceButBetter.git bruce_src
 
-      - name: Add esp32dev custom config
+      - name: Write esp32dev custom ini
         run: |
-          cat << 'EOF' > bruce_src/esp32dev_custom.ini
-          [env:esp32dev]
+          python3 - << 'EOF'
+          ini = """[env:esp32dev-custom]
           platform = espressif32
           board = esp32dev
           framework = arduino
@@ -48,22 +48,25 @@ jobs:
             -DBTN_OK=26
             -DBTN_DOWN=27
             -DIR_TX_PIN=4
+          """
+          with open("bruce_src/esp32dev_custom.ini", "w", encoding="utf-8") as f:
+              f.write(ini)
           EOF
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      - name: Build esp32dev environment
+      - name: Build esp32dev-custom environment
         working-directory: bruce_src
-        run: pio run -e esp32dev
+        run: pio run -c esp32dev_custom.ini -e esp32dev-custom
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: bruce-esp32d-firmware
-          path: bruce_src/.pio/build/esp32dev/firmware.bin
+          path: bruce_src/.pio/build/esp32dev-custom/firmware.bin

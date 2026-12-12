@@ -22,98 +22,9 @@ jobs:
           framework = arduino
           lib_deps =
             lovyan03/LovyanGFX
-
-          build_flags =
-            -Os
-            -DHAS_SCREEN=1
-            -DUSE_LOVYANGFX=1
-            -DLOVYAN_BUS=Bus_I2C
-            -DLOVYAN_I2C_BUS=1
-            -DLOVYAN_PANEL=Panel_SSD1306
-            -DTFT_I2C_PORT=0
-            -DTFT_I2C_WRITE=400000
-            -DTFT_I2C_READ=400000
-            -DTFT_I2C_ADDR=0x3C
-            -DTFT_RST=-1
-            -DTFT_WIDTH=128
-            -DTFT_HEIGHT=64
-            -DTFT_MEM_WIDTH=128
-            -DTFT_MEM_HEIGHT=64
-            -DTFT_OFFSET_X=0
-            -DTFT_OFFSET_Y=0
-            -DTFT_INVERSION=0
-            -DTFT_RGB_ORDER=0
-            -DTFT_SDA=21
-            -DTFT_SCL=22
-            -DTFT_ADDR=0x3C
-            -DTFT_CS=-1
-            -DTFT_BUSY_PIN=-1
-            -DTFT_MONOCHROME=1
-            -DGROVE_SDA=21
-            -DGROVE_SCL=22
-            -DBTN_UP=25
-            -DBTN_OK=26
-            -DBTN_DOWN=27
-            -DIR_TX_PIN=4
           """
           with open("bruce_src/esp32dev_custom.ini", "w", encoding="utf-8") as f:
               f.write(ini)
-          EOF
-
-      - name: Inject display macros into lovyan.h
-        run: |
-          python3 - << 'EOF'
-          target = "bruce_src/lib/HAL/display/lovyan.h"
-          header = """#ifndef TFT_CS
-          #define TFT_CS -1
-          #endif
-          #ifndef TFT_RST
-          #define TFT_RST -1
-          #endif
-          #ifndef TFT_BUSY_PIN
-          #define TFT_BUSY_PIN -1
-          #endif
-          #ifndef TFT_WIDTH
-          #define TFT_WIDTH 128
-          #endif
-          #ifndef TFT_HEIGHT
-          #define TFT_HEIGHT 64
-          #endif
-          #ifndef TFT_MEM_WIDTH
-          #define TFT_MEM_WIDTH 128
-          #endif
-          #ifndef TFT_MEM_HEIGHT
-          #define TFT_MEM_HEIGHT 64
-          #endif
-          #ifndef TFT_OFFSET_X
-          #define TFT_OFFSET_X 0
-          #endif
-          #ifndef TFT_OFFSET_Y
-          #define TFT_OFFSET_Y 0
-          #endif
-          #ifndef TFT_INVERSION
-          #define TFT_INVERSION 0
-          #endif
-          #ifndef TFT_RGB_ORDER
-          #define TFT_RGB_ORDER 0
-          #endif
-          #ifndef TFT_I2C_PORT
-          #define TFT_I2C_PORT 0
-          #endif
-          #ifndef TFT_I2C_WRITE
-          #define TFT_I2C_WRITE 400000
-          #endif
-          #ifndef TFT_I2C_READ
-          #define TFT_I2C_READ 400000
-          #endif
-          #ifndef TFT_I2C_ADDR
-          #define TFT_I2C_ADDR 0x3C
-          #endif
-          """
-          with open(target, "r", encoding="utf-8") as f:
-              content = f.read()
-          with open(target, "w", encoding="utf-8") as f:
-              f.write(header + "\n" + content)
           EOF
 
       - name: Set up Python
@@ -126,6 +37,39 @@ jobs:
 
       - name: Build esp32dev-custom environment
         working-directory: bruce_src
+        env:
+          PLATFORMIO_BUILD_FLAGS: >-
+            -Os
+            -DHAS_SCREEN=1
+            -DUSE_LOVYANGFX=1
+            -DLOVYAN_BUS=Bus_I2C
+            -DLOVYAN_I2C_BUS=1
+            -DLOVYAN_PANEL=Panel_SSD1306
+            -DTFT_I2C_PORT=0
+            -DTFT_I2C_WRITE=400000
+            -DTFT_I2C_READ=400000
+            -DTFT_I2C_ADDR=0x3C
+            -DTFT_CS=-1
+            -DTFT_RST=-1
+            -DTFT_BUSY_PIN=-1
+            -DTFT_WIDTH=128
+            -DTFT_HEIGHT=64
+            -DTFT_MEM_WIDTH=128
+            -DTFT_MEM_HEIGHT=64
+            -DTFT_OFFSET_X=0
+            -DTFT_OFFSET_Y=0
+            -DTFT_INVERSION=0
+            -DTFT_RGB_ORDER=0
+            -DTFT_SDA=21
+            -DTFT_SCL=22
+            -DTFT_ADDR=0x3C
+            -DTFT_MONOCHROME=1
+            -DGROVE_SDA=21
+            -DGROVE_SCL=22
+            -DBTN_UP=25
+            -DBTN_OK=26
+            -DBTN_DOWN=27
+            -DIR_TX_PIN=4
         run: pio run -c esp32dev_custom.ini -e esp32dev-custom
 
       - name: Upload firmware artifact
